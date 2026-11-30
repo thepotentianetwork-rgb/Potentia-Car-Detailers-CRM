@@ -29,7 +29,7 @@ vi.mock("../context/TenantContext.jsx", () => ({
   }),
 }));
 
-import { getTenantBranding, DEFAULT_BRANDING, priceLabel, durationLabel } from "../tenants/branding.js";
+import { getTenantBranding, DEFAULT_BRANDING, priceLabel, durationLabel, startingPriceNote, groupedServices } from "../tenants/branding.js";
 import { BookingFlow } from "../pages/BookingFlow.jsx";
 import { Homepage } from "../pages/Homepage.jsx";
 
@@ -39,6 +39,12 @@ const SAT_NOON = new Date("2026-10-10T18:00:00Z"); // Sat Oct 10, 12:00 PM in De
 const juansServices = [
   { id: "s1", name: "Regular — Interior & Exterior", price_cents: 16500, duration_min: 300 },
   { id: "s2", name: "Paint Polish", price_cents: 40000, duration_min: 300 },
+];
+
+const juansWithSemis = [
+  ...juansServices,
+  { id: "s3", name: "Semi — Full interior", price_cents: 25000, duration_min: 300 },
+  { id: "s4", name: "Semi — Exterior", price_cents: 20000, duration_min: 180 },
 ];
 
 beforeEach(() => {
@@ -85,6 +91,24 @@ describe("getTenantBranding()", () => {
     expect(durationLabel(juansServices[0], b)).toBe("4 – 5 hrs");
     expect(durationLabel({ name: "Basic Wash", duration_min: 90 }, DEFAULT_BRANDING)).toBe("1.5 hr");
   });
+
+  it("treats semi truck services as a starting-price group", () => {
+    const b = getTenantBranding(JUANS);
+    expect(priceLabel(juansWithSemis[2], b)).toBe("From $250");
+    expect(priceLabel(juansWithSemis[3], b)).toBe("From $200");
+    expect(startingPriceNote(juansWithSemis[2], b)).toBe("+ more depending on location");
+    expect(startingPriceNote(juansWithSemis[2], b, "es")).toBe("+ más según la ubicación");
+    expect(durationLabel(juansWithSemis[2], b)).toBe("4 – 5 hrs");
+    expect(durationLabel(juansWithSemis[3], b)).toBe("2 – 3 hrs");
+    const groups = groupedServices(juansWithSemis, b);
+    expect(groups.map((g) => g.label)).toEqual(["", "Semi trucks"]);
+    expect(groups[1].items.map((s) => s.name)).toEqual(["Semi — Full interior", "Semi — Exterior"]);
+    expect(groupedServices(juansWithSemis, b, "es")[1].label).toBe("Semis");
+    // Other shops without serviceDetails groups stay a flat unlabeled list.
+    expect(groupedServices(juansWithSemis, DEFAULT_BRANDING)).toEqual([
+      { key: "", label: "", items: juansWithSemis },
+    ]);
+  });
 });
 
 describe("booking days", () => {
@@ -110,6 +134,20 @@ describe("booking days", () => {
     nextDay();
     expect(dateLabel().textContent).toBe("Sun, Oct 11");
   });
+
+  it("lets a guest pick a Semi service and shows the starting-price total", async () => {
+    mocks.slug = JUANS;
+    mocks.fetchServices.mockResolvedValue(juansWithSemis);
+    render(<BookingFlow guest onConfirm={vi.fn()} />);
+    const semi = await screen.findByLabelText(/^Semi — Full interior · From \$250 · /);
+    expect(screen.getByText("Semi trucks")).toBeTruthy();
+    expect(screen.getAllByText("+ more depending on location")).toHaveLength(2);
+    // BookingFlow pre-selects the first service; leave only the semi selected.
+    fireEvent.click(screen.getByLabelText(/^Regular — Interior & Exterior · /));
+    fireEvent.click(semi);
+    expect(screen.getByTestId("booking-total").textContent).toMatch(/From \$250/);
+    expect(screen.queryByText(/900 W|Main St|84337/)).toBeNull();
+  });
 });
 
 describe("portal homepage", () => {
@@ -123,6 +161,18 @@ describe("portal homepage", () => {
     expect(screen.getByText("· Tire dressing")).toBeTruthy();
     expect(screen.getByText("Call or text 435-282-1061")).toBeTruthy();
     expect(screen.getByText("Open Monday – Saturday")).toBeTruthy();
+  });
+
+  it("shows semi truck services in their own starting-price group", async () => {
+    mocks.slug = JUANS;
+    mocks.fetchServices.mockResolvedValue(juansWithSemis);
+    render(<Homepage onBook={vi.fn()} />);
+    await screen.findByText("Semi — Full interior");
+    expect(screen.getByRole("heading", { name: "Semi trucks" })).toBeTruthy();
+    expect(screen.getByText("From $250")).toBeTruthy();
+    expect(screen.getByText("From $200")).toBeTruthy();
+    expect(screen.getAllByText("+ more depending on location")).toHaveLength(2);
+    expect(screen.getByText("Full interior detail of the semi cab.")).toBeTruthy();
   });
 
   it("keeps the default look for other tenants", async () => {

@@ -47,12 +47,8 @@ export default {
   // Generic placeholder; do not use the shop ZIP on the customer form.
   zipPlaceholder: "ZIP",
   // Email alert to Juan for every new portal booking request (src/lib/bookingAlert.js).
-  // TODO(Nando): form mykaqben ("Detail Submission Form", the one Juan's site
-  // posts to today) currently emails thepotentianetwork@gmail.com, not Juan.
-  // Before go-live, either set that form's notification email to
-  // js07272001@gmail.com (or add Juan as a recipient) in Formspree, or create
-  // a new form for Juan and put its ID here. Formspree must also accept posts
-  // from the CRM's domain (check the form's allowed-domains setting).
+  // Formspree mykaqben ("Detail Submission Form") notifies js07272001@gmail.com
+  // (verified 2026-11-06 in Formspree UI). CRM browser POSTs after each booking.
   bookingAlertFormspreeUrl: "https://formspree.io/f/mykaqben",
   // Owner/staff dashboard look: the silver-and-black redesign
   // (src/pages/admin/silver/). Other shops get the standard dashboard.
@@ -171,6 +167,31 @@ export default {
       includes: ["Eliminates smoke, pet & musty odors at the source."],
       durationLabelEs: "~30 min",
       includesEs: ["Elimina olores a cigarro, mascotas y humedad desde la raíz."],
+    },
+    // Semi trucks are their own category (not a car/SUV package). Starting
+    // prices; Juan can raise the job total after, depending on location.
+    // Duration labels are slot-length estimates he can edit in Services.
+    "Semi — Full interior": {
+      from: true,
+      fromNote: "+ more depending on location",
+      fromNoteEs: "+ más según la ubicación",
+      group: "Semi trucks",
+      groupEs: "Semis",
+      durationLabel: "4 – 5 hrs",
+      includes: ["Full interior detail of the semi cab."],
+      durationLabelEs: "4 – 5 h",
+      includesEs: ["Detallado completo del interior de la cabina del semi."],
+    },
+    "Semi — Exterior": {
+      from: true,
+      fromNote: "+ more depending on location",
+      fromNoteEs: "+ más según la ubicación",
+      group: "Semi trucks",
+      groupEs: "Semis",
+      durationLabel: "2 – 3 hrs",
+      includes: ["Exterior wash and detail of the semi."],
+      durationLabelEs: "2 – 3 h",
+      includesEs: ["Lavado y detallado del exterior del semi."],
     },
   },
 };

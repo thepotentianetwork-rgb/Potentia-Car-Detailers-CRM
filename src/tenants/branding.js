@@ -171,3 +171,32 @@ export function durationLabel(service, branding) {
   const m = service.duration_min;
   return m >= 60 ? `${(m / 60).toFixed(m % 60 ? 1 : 0)} hr` : `${m} min`;
 }
+
+// Optional short note under a starting price, e.g. "+ more depending on location".
+export function startingPriceNote(service, branding, lang = "en") {
+  const d = branding?.serviceDetails?.[service?.name];
+  if (!d) return "";
+  if (lang === "es" && d.fromNoteEs) return d.fromNoteEs;
+  return d.fromNote || "";
+}
+
+// Group services for the homepage and booking picker. Services without a
+// `group` in serviceDetails stay in an unlabeled first block, so tenants
+// that do not set groups still render as a flat list. Groups appear in the
+// order their first service appears (the services list is already sorted).
+export function groupedServices(services, branding, lang = "en") {
+  const groups = [];
+  const index = new Map();
+  for (const service of services || []) {
+    const d = branding?.serviceDetails?.[service.name];
+    const key = d?.group || "";
+    const label = (lang === "es" && d?.groupEs) || d?.group || "";
+    if (!index.has(key)) {
+      const group = { key, label, items: [] };
+      index.set(key, group);
+      groups.push(group);
+    }
+    index.get(key).items.push(service);
+  }
+  return groups;
+}

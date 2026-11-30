@@ -4,7 +4,7 @@ import { useTenant } from "../context/TenantContext.jsx";
 import { fetchServices } from "../api/services.js";
 import { useBranding, headingStyle } from "../tenants/branding.js";
 import { useLang } from "../i18n/index.jsx";
-import { serviceName, serviceIncludesFor, priceLabelFor, durationLabelFor, localBranding } from "../i18n/services.js";
+import { serviceName, serviceIncludesFor, priceLabelFor, durationLabelFor, startingPriceNoteFor, groupedServicesFor, localBranding } from "../i18n/services.js";
 import { LoadingBox } from "../components/LoadingBox.jsx";
 import { ErrorBox } from "../components/ErrorBox.jsx";
 
@@ -74,29 +74,42 @@ export function Homepage({ onBook }) {
         {error && <ErrorBox message={tm(error)} />}
         {!services && !error && <LoadingBox />}
         <div data-testid="service-list" className="space-y-2.5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3">
-          {services?.map((s) => {
-            // Owner-edited description first; tenant file copy if it's blank.
-            const includes = serviceIncludesFor(s, branding, lang);
-            return (
-              <div key={s.id} className="bg-[var(--brand-surface)] border border-[var(--brand-border)] rounded-lg p-3.5">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Wrench size={14} className="text-[var(--brand-subtle)] shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium">{serviceName(s, lang)}</div>
-                      <div className="text-[11px] text-[var(--brand-subtle)]">{durationLabelFor(s, branding, lang)}</div>
+          {services && groupedServicesFor(services, branding, lang).map((g) => (
+            <div key={g.key || "default"} className="contents">
+              {g.label ? (
+                <h3 style={{ fontFamily: "var(--brand-font-heading)" }} className="text-[12px] font-bold uppercase tracking-wide text-[var(--brand-muted)] pt-2 lg:col-span-2">
+                  {g.label}
+                </h3>
+              ) : null}
+              {g.items.map((s) => {
+                // Owner-edited description first; tenant file copy if it's blank.
+                const includes = serviceIncludesFor(s, branding, lang);
+                const note = startingPriceNoteFor(s, branding, lang);
+                return (
+                  <div key={s.id} className="bg-[var(--brand-surface)] border border-[var(--brand-border)] rounded-lg p-3.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Wrench size={14} className="text-[var(--brand-subtle)] shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium">{serviceName(s, lang)}</div>
+                          <div className="text-[11px] text-[var(--brand-subtle)]">{durationLabelFor(s, branding, lang)}</div>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-sm font-semibold text-[var(--brand-soft)]">{priceLabelFor(s, branding, lang)}</div>
+                        {note ? <div className="text-[10px] text-[var(--brand-subtle)] leading-tight">{note}</div> : null}
+                      </div>
                     </div>
+                    {includes?.length > 0 && (
+                      <ul className="mt-2 ml-6 text-[12px] text-[var(--brand-muted)] space-y-0.5">
+                        {includes.map((line) => <li key={line}>{includes.length > 1 ? `· ${line}` : line}</li>)}
+                      </ul>
+                    )}
                   </div>
-                  <span className="text-sm font-semibold text-[var(--brand-soft)] shrink-0">{priceLabelFor(s, branding, lang)}</span>
-                </div>
-                {includes?.length > 0 && (
-                  <ul className="mt-2 ml-6 text-[12px] text-[var(--brand-muted)] space-y-0.5">
-                    {includes.map((line) => <li key={line}>{includes.length > 1 ? `· ${line}` : line}</li>)}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          ))}
         </div>
         {branding.priceNote && <p className="text-[11px] text-[var(--brand-subtle)] mt-3">{branding.priceNote}</p>}
 

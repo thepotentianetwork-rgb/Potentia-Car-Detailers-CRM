@@ -3,7 +3,7 @@
 // tenant file (serviceDetails[name].includesEs / durationLabelEs); anything
 // missing falls back to English.
 import { serviceIncludes } from "../lib/addons.js";
-import { priceLabel, durationLabel } from "../tenants/branding.js";
+import { priceLabel, durationLabel, startingPriceNote, groupedServices } from "../tenants/branding.js";
 import { formatDuration } from "./format.js";
 import { translate } from "./index.jsx";
 
@@ -46,3 +46,12 @@ export function localBranding(branding, lang) {
   const es = branding.es;
   return { ...branding, ...es, contact: branding.contact && { ...branding.contact, ...es.contact } };
 }
+
+export function startingPriceNoteFor(service, branding, lang) {
+  return startingPriceNote(service, branding, lang);
+}
+
+export function groupedServicesFor(services, branding, lang) {
+  return groupedServices(services, branding, lang);
+}
+
