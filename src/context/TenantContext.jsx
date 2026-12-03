@@ -17,8 +17,8 @@ export function toConfig(tenant) {
     businessHours: tenant.business_hours,
     bookingGranularityMin: tenant.booking_granularity_min,
     mobileTravelBufferMin: tenant.mobile_travel_buffer_min,
-    expenseCategories: tenant.expense_categories,
-    paymentMethods: tenant.payment_methods,
+    expenseCategories: tenant.expense_categories || [],
+    paymentMethods: tenant.payment_methods || [],
     timezone: tenant.timezone || DEFAULT_TIMEZONE,
   };
 }
