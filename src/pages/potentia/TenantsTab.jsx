@@ -13,6 +13,7 @@ const STATUS_COLOR = {
 export function TenantsTab() {
   const [tenants, setTenants] = useState(null);
   const [error, setError] = useState("");
+  const [showHidden, setShowHidden] = useState(false);
 
   useEffect(() => {
     fetchAllTenants().then(setTenants).catch((e) => setError(e.message));
@@ -21,9 +22,24 @@ export function TenantsTab() {
   if (error) return <ErrorBox message={error} />;
   if (!tenants) return <LoadingBox center />;
 
+  // Suspended businesses are hidden everywhere (public pages return nothing);
+  // they stay in the database and can be revealed here, or restored by setting
+  // their status back to active.
+  const hiddenCount = tenants.filter((t) => t.status === "suspended").length;
+  const visible = showHidden ? tenants : tenants.filter((t) => t.status !== "suspended");
+
   return (
     <div className="space-y-2">
-      {tenants.map((t) => (
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowHidden((v) => !v)}
+          className="text-[11px] text-[#8B8F96] hover:text-white underline"
+        >
+          {showHidden ? "Hide hidden businesses" : `Show hidden (${hiddenCount})`}
+        </button>
+      )}
+      {visible.map((t) => (
         <div key={t.id} className="bg-[#111214] border border-[#232529] rounded-lg p-3.5 flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-center gap-2.5">
             <Building2 size={16} className="text-[#5C5F66] shrink-0" />
