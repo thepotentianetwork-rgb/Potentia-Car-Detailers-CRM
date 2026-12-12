@@ -24,7 +24,7 @@ const longDate = (dateKey) =>
 export function buildBookingAlert({
   businessName, guest, customerName, phone, email, zip, vehicle, vehicleColor,
   service, price, type, mobileAddress, dateKey, time, notes, ownerLink, bookingId,
-  services, totalPrice, totalDuration,
+  services, totalPrice, totalDuration, smsConsent,
 }) {
   const payload = {
     _subject: `New booking request - ${businessName}`,
@@ -56,6 +56,13 @@ export function buildBookingAlert({
   if (ownerLink) payload.owner_requests_link = `${ownerLink} (Requests tab)`;
   if (bookingId) payload.booking_id = bookingId;
   if (email) payload._replyto = email;
+  // SMS consent checkbox (shops with branding.smsConsentEnabled). Recorded in
+  // the owner's alert email; undefined for shops without the checkbox.
+  if (typeof smsConsent === "boolean") {
+    payload.sms_consent = smsConsent
+      ? "Yes: customer checked the box agreeing to text messages about their booking"
+      : "No: customer did not opt in to text messages";
+  }
   return payload;
 }
 

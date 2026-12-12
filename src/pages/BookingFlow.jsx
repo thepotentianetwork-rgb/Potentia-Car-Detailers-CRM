@@ -56,6 +56,9 @@ export function BookingFlow({ guest = false, customer = null, onConfirm }) {
   const [guestZip, setGuestZip] = useState("");
   // Honeypot: hidden from people, but form-filling bots tend to fill it in.
   const [website, setWebsite] = useState("");
+  // Optional SMS consent (branding.smsConsentEnabled). Unchecked by default, never required.
+  const smsConsentShown = branding.smsConsentEnabled === true;
+  const [smsConsent, setSmsConsent] = useState(false);
   const [dayIndex, setDayIndex] = useState(0);
   const [dayBookings, setDayBookings] = useState([]);
   const [slotsVersion, setSlotsVersion] = useState(0);
@@ -187,6 +190,7 @@ export function BookingFlow({ guest = false, customer = null, onConfirm }) {
         time: minutesToDisplay(startMinutes),
         ownerLink: `${window.location.origin}/crm/${tenant.slug}`,
         bookingId: created?.booking_id,
+        ...(smsConsentShown && { smsConsent }),
       });
       sendBookingAlert(url, payload);
     } catch (e) {
@@ -231,6 +235,8 @@ export function BookingFlow({ guest = false, customer = null, onConfirm }) {
                 placeholder={branding.zipPlaceholder} autoComplete="postal-code" className={inputCls} />
             </div>
           </div>
+
+          {smsConsentShown && <SmsConsentBox checked={smsConsent} onChange={setSmsConsent} slug={tenant.slug} business={config.businessName} lang={lang} />}
 
           <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
             <label htmlFor="guest-website">Website</label>
@@ -312,5 +318,29 @@ export function BookingFlow({ guest = false, customer = null, onConfirm }) {
       </div>
       </div>
     </main>
+  );
+}
+
+// Optional SMS opt-in checkbox for A2P 10DLC compliance. Unchecked by default
+// and never required to book. Links open the shop's Privacy and Terms pages.
+function SmsConsentBox({ checked, onChange, slug, business, lang }) {
+  const es = lang === "es";
+  return (
+    <div className="mb-5 -mt-1" data-testid="sms-consent">
+      <label htmlFor="sms-consent" className="flex items-start gap-3 cursor-pointer text-[12.5px] leading-relaxed text-[var(--brand-soft)]">
+        <input id="sms-consent" name="smsConsent" type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)}
+          className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[var(--brand-primary)]" />
+        <span>
+          {es
+            ? "Sí, quiero recibir mensajes de texto de " + business + " con confirmaciones de citas, recordatorios y actualizaciones sobre mi reserva. (opcional)"
+            : "Yes, text me appointment confirmations, reminders and updates from " + business + ". (optional)"}{" "}
+          Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase.{" "}
+          {es ? "Consulta nuestra " : "See our "}
+          <a href={"/crm/" + slug + "/privacy"} target="_blank" rel="noopener" className="underline underline-offset-2">{es ? "Política de Privacidad" : "Privacy Policy"}</a>
+          {es ? " y los " : " and "}
+          <a href={"/crm/" + slug + "/terms"} target="_blank" rel="noopener" className="underline underline-offset-2">{es ? "Términos" : "Terms"}</a>.
+        </span>
+      </label>
+    </div>
   );
 }

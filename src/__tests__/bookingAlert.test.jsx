@@ -102,6 +102,7 @@ describe("owner alert after a guest booking request", () => {
       price: "From $75",
       total_duration: "1 hr 30 min",
       service_mode: "Drop-off",
+      sms_consent: "No: customer did not opt in to text messages",
       address: "N/A (drop-off)",
       date: "Thursday, October 8, 2026",
       start_time: "3:00 PM",

@@ -7,6 +7,7 @@ import { OwnerDashboardRoute } from "./pages/OwnerDashboardRoute.jsx";
 import { PotentiaAdminApp } from "./pages/potentia/PotentiaAdminApp.jsx";
 import { SetPassword } from "./pages/SetPassword.jsx";
 import { AuthLinkGuard } from "./components/AuthLinkGuard.jsx";
+import { LegalPage } from "./pages/LegalPage.jsx";
 
 export default function App() {
   return (
@@ -23,6 +24,22 @@ export default function App() {
               element={
                 <TenantProvider>
                   <CustomerPortal />
+                </TenantProvider>
+              }
+            />
+            <Route
+              path="/crm/:tenantSlug/privacy"
+              element={
+                <TenantProvider>
+                  <LegalPage kind="privacy" />
+                </TenantProvider>
+              }
+            />
+            <Route
+              path="/crm/:tenantSlug/terms"
+              element={
+                <TenantProvider>
+                  <LegalPage kind="terms" />
                 </TenantProvider>
               }
             />

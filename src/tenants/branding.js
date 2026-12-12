@@ -71,6 +71,11 @@ export const DEFAULT_BRANDING = {
   // false hides the Mobile option in BookingFlow and forces drop-off.
   // Defaults to true so existing shops are unchanged.
   mobileServiceEnabled: true,
+  // Show the optional SMS consent checkbox on the customer booking form, plus
+  // Privacy/Terms links (A2P 10DLC). Off by default so other shops are unchanged.
+  smsConsentEnabled: false,
+  // Optional legal-page details: { location (city only), smsPurposes, es: {...} }.
+  legal: null,
 };
 
 export const TENANT_BRANDING = {

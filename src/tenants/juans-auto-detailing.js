@@ -74,6 +74,19 @@ export default {
   // (spanish-migration.sql); includesEs/durationLabelEs below are the
   // fallback until then. The owner dashboard stays English.
   languageToggle: true,
+  // A2P 10DLC (Dec 12, 2026): optional, unchecked SMS consent checkbox on the
+  // booking form. The consent choice goes to Juan in the Formspree booking alert.
+  smsConsentEnabled: true,
+  // Privacy/Terms pages (/crm/juans-auto-detailing/privacy, /terms). City only:
+  // Juan's street address must never be shown.
+  legal: {
+    location: "Tremonton, UT",
+    smsPurposes: "appointment confirmations, reminders and updates about your booking",
+    es: {
+      location: "Tremonton, UT",
+      smsPurposes: "confirmaciones de citas, recordatorios y actualizaciones sobre tu reserva",
+    },
+  },
   es: {
     tagline: "¡Sin estrés, disfruta lo mejor!",
     priceNote: "Los precios pueden variar según el tamaño del vehículo y la ubicación. Servicio a domicilio disponible dentro de nuestra área de servicio.",

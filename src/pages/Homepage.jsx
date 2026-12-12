@@ -143,6 +143,12 @@ export function Homepage({ onBook }) {
             </div>
           </>
         )}
+        {branding.smsConsentEnabled && (
+          <p className="mt-8 text-center text-[12px] text-[var(--brand-muted)] flex justify-center gap-5" data-testid="legal-links">
+            <a href={"/crm/" + tenant.slug + "/privacy"} className="underline underline-offset-2">{lang === "es" ? "Política de Privacidad" : "Privacy Policy"}</a>
+            <a href={"/crm/" + tenant.slug + "/terms"} className="underline underline-offset-2">{lang === "es" ? "Términos" : "Terms"}</a>
+          </p>
+        )}
       </section>
     </main>
   );
