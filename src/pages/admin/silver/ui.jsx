@@ -13,7 +13,7 @@ export const S = {
 
 export const STATUS_PILL = {
   pending: { label: "New request", cls: "bg-[#3A2F12] text-[#E8C46A]" },
-  approved: { label: "Scheduled", cls: "bg-[#1C2A40] text-[#9DBDEB]" },
+  paid: { label: "Paid", cls: "bg-[#12402F] text-[#8DE8B8]" }, approved: { label: "Scheduled", cls: "bg-[#1C2A40] text-[#9DBDEB]" },
   completed: { label: "Completed", cls: "bg-[#173322] text-[#7FD49A]" },
   declined: { label: "Declined", cls: "bg-[#3B1919] text-[#E59595]" },
   cancelled: { label: "Cancelled", cls: "bg-[#26262A] text-[#A3A6AB]" },
@@ -26,6 +26,7 @@ export const STATUS_PILL_LIGHT = {
   completed: "bg-[#DDF3E4] text-[#1E6B3A]",
   declined: "bg-[#FBE1E1] text-[#922B2B]",
   cancelled: "bg-[#ECEDEF] text-[#55585E]",
+  paid: "bg-[#DDF3E4] text-[#1E6B3A]",
 };
 
 export function StatusPill({ status, light = false }) {

@@ -24,7 +24,7 @@ export function AdminDashboard({ session, onSignOut, ownerName }) {
   const [busyId, setBusyId] = useState(null);
 
   const load = () => {
-    fetchTenantBookings(tenant.id).then(setBookings).catch((e) => setError(e.message));
+    fetchTenantBookings(tenant.id).then((rows) => setBookings(tenant.slug === "juans-auto-detailing" ? rows.map((b) => ({ ...b, booking_controls: true })) : rows)).catch((e) => setError(e.message));
   };
   useEffect(() => {
     setBookings(null);

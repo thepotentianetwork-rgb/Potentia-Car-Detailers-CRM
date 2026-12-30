@@ -12,6 +12,9 @@ import { InvoicesTab } from "../InvoicesTab.jsx";
 import { ExpensesTab } from "../ExpensesTab.jsx";
 import { ServicesTab } from "../ServicesTab.jsx";
 import { ManualBookingForm } from "../ManualBookingForm.jsx";
+import { BlockedDaysTab } from "../BlockedDaysTab.jsx";
+import { bookingControlsEnabled } from "../../../lib/bookingControls.js";
+import { CalendarOff } from "lucide-react";
 import { Overview } from "./Overview.jsx";
 import { CustomersView } from "./CustomersView.jsx";
 import { AnalyticsView } from "./AnalyticsView.jsx";
@@ -38,6 +41,8 @@ export function SilverDashboard({ session, ownerName, onSignOut, bookings, error
     { key: "expenses", label: "Expenses", icon: Receipt },
     { key: "services", label: "Services", icon: Wrench },
   ];
+  const controls = bookingControlsEnabled(tenant);
+  if (controls) nav.push({ key: "days-off", label: "Days off", icon: CalendarOff });
   const go = (key) => { setTab(key); setMoreOpen(false); };
   const current = nav.find((n) => n.key === tab);
 
@@ -63,7 +68,8 @@ export function SilverDashboard({ session, ownerName, onSignOut, bookings, error
   if (!bookings) body = error ? null : <LoadingBox center />;
   else if (tab === "dashboard") body = <Overview bookings={bookings} ownerName={ownerName} onGo={go} />;
   else if (tab === "requests") body = <RequestsTab pending={pending} busyId={busyId} onAct={onAct} allBookings={bookings} onRefresh={onRefresh} />;
-  else if (tab === "schedule") body = <ScheduleTab bookings={bookings} busyId={busyId} onAct={onAct} onRefresh={onRefresh} />;
+  else if (tab === "schedule") body = <ScheduleTab bookings={bookings} busyId={busyId} onAct={onAct} onRefresh={onRefresh} onDaysOff={controls ? () => go("days-off") : undefined} />;
+  else if (tab === "days-off" && controls) body = <BlockedDaysTab bookings={bookings} />;
   else if (tab === "customers") body = <CustomersView bookings={bookings} tenantId={tenant.id} query={query} onQuery={setQuery} onRefresh={onRefresh} />;
   else if (tab === "analytics") body = <AnalyticsView bookings={bookings} />;
   else if (tab === "invoices") body = <InvoicesTab bookings={bookings} onRefresh={onRefresh} />;
@@ -72,7 +78,7 @@ export function SilverDashboard({ session, ownerName, onSignOut, bookings, error
 
   // The older tabs are styled for the standard dashboard; keep them in a
   // readable column even on wide screens.
-  const narrow = ["requests", "schedule", "invoices", "expenses", "services"].includes(tab);
+  const narrow = ["requests", "schedule", "invoices", "expenses", "services", "days-off"].includes(tab);
 
   return (
     <div data-theme="silver" className="flex-1 flex bg-[#0A0A0B] text-[#ECEDEF]" style={{ fontFamily: "Inter, sans-serif" }}>

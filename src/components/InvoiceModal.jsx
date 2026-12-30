@@ -2,6 +2,7 @@ import { X, Printer } from "lucide-react";
 import { useTenant } from "../context/TenantContext.jsx";
 import { dayLabel, minutesToDisplay, pgTimeToMinutes } from "../lib/time.js";
 import { bookingLineItems } from "../lib/bookingServices.js";
+import { keyDate } from "../lib/bookingControls.js";
 
 export function InvoiceModal({ booking, onClose }) {
   const { config } = useTenant();
@@ -52,7 +53,7 @@ export function InvoiceModal({ booking, onClose }) {
                 booking.paid ? "bg-[#E3F5E8] text-[#1F7A3D]" : "bg-[#FDECEA] text-[#C0392B]"
               }`}
             >
-              {booking.paid ? `Paid · ${booking.payment_method || ""}` : "Unpaid"}
+              {booking.paid ? `Paid${booking.payment_method || !booking.booking_controls ? ` · ${booking.payment_method || ""}` : ""}${booking.booking_controls && booking.paid_date ? ` · ${keyDate(booking.paid_date)}` : ""}` : "Unpaid"}
             </span>
           </div>
         </div>

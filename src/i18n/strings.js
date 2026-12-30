@@ -206,6 +206,8 @@ export const MESSAGES_ES = {
   "Pick a date and start time.": "Elige una fecha y una hora de inicio.",
   "Pick at most 10 services.": "Elige 10 servicios como máximo.",
   "Sorry, that time was just taken. Pick another.": "Lo sentimos, ese horario se acaba de ocupar. Elige otro.",
+  "This day is unavailable. Please pick another day.": "Este día no está disponible. Elige otro día.",
+  "Couldn't check availability. Please try again.": "No pudimos verificar la disponibilidad. Inténtalo de nuevo.",
   "That time has already passed. Pick a later time.": "Ese horario ya pasó. Elige uno más tarde.",
   "That time has already passed.": "Ese horario ya pasó.",
   "That time isn't available.": "Ese horario no está disponible.",

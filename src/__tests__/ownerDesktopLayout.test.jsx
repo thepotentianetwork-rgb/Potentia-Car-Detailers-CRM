@@ -84,7 +84,7 @@ describe("Juan's silver owner dashboard", () => {
     render(<AdminDashboard session={{ user: { id: "u" } }} onSignOut={vi.fn()} />);
     await screen.findByText("Nothing booked for today.");
     expect(screen.getByText("No activity yet.")).toBeTruthy();
-    expect(screen.getByTestId("stat-cards").textContent).toBe("New leads0This weekAppointments0TodayRevenue$0This week · completedCompleted jobs0This week");
+    expect(screen.getByTestId("stat-cards").textContent).toBe("New leads0This weekAppointments0TodayRevenue$0This week · completed or paidCompleted jobs0This week");
   });
 
   it("phones: bottom nav, More opens every section (Expenses is scoped to the shop)", async () => {
@@ -105,6 +105,7 @@ describe("Juan's silver owner dashboard", () => {
     mocks.fetchTenantBookings.mockResolvedValue([
       bk({ id: "b1", status: "completed", booking_date: "2026-01-05" }),
       bk({ id: "b2", status: "cancelled", booking_date: "2026-01-06" }),
+      bk({ id: "b3", status: "approved", booking_date: "2026-01-07" }),
     ]);
     render(<AdminDashboard session={{ user: { id: "u" } }} onSignOut={vi.fn()} />);
     const side = screen.getByRole("complementary", { name: "Dashboard navigation" });
@@ -112,7 +113,7 @@ describe("Juan's silver owner dashboard", () => {
     fireEvent.click(within(side).getByText("Analytics"));
     expect(screen.getByTestId("follow-through").textContent).toBe("50%");
     expect(screen.getByTestId("avg-price").textContent).toBe("$180");
-    expect(screen.getByLabelText("Most popular services").textContent).toMatch(/Regular1 booked · \$180/);
+    expect(screen.getByLabelText("Most popular services").textContent).toMatch(/Regular2 booked · \$180/);
   });
 
   it("customers: light table with status pills, search, details with Reschedule; phones never tel:/sms:", async () => {

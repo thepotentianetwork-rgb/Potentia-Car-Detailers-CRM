@@ -16,6 +16,7 @@ vi.mock("../lib/supabaseClient.js", () => ({
 }));
 vi.mock("../api/profiles.js", () => ({ fetchProfile: vi.fn() }));
 vi.mock("../api/auth.js", () => ({ signUp: vi.fn(), signIn: vi.fn(), signOut: vi.fn() }));
+vi.mock("../api/bookingControls.js", () => ({ fetchPublicBlockedDays: async () => [] }));
 vi.mock("../api/services.js", () => ({ fetchServices: mocks.fetchServices }));
 vi.mock("../api/bookings.js", () => ({ fetchAvailability: mocks.fetchAvailability, requestBooking: mocks.requestBooking }));
 vi.mock("../context/TenantContext.jsx", () => ({

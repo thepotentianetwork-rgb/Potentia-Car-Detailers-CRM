@@ -5,14 +5,17 @@ import { dayLabel } from "../../lib/time.js";
 import { updateBookingPayment } from "../../api/bookings.js";
 import { InvoiceModal } from "../../components/InvoiceModal.jsx";
 import { bookingTitle } from "../../lib/bookingServices.js";
+import { bookingControlsEnabled, countsAsRevenue, keyDate } from "../../lib/bookingControls.js";
 
 export function InvoicesTab({ bookings, onRefresh }) {
+  const { tenant } = useTenant();
+  const managed = bookingControlsEnabled(tenant);
   const [query, setQuery] = useState("");
   const [invoiceBooking, setInvoiceBooking] = useState(null);
 
   const completed = useMemo(() => {
     return bookings
-      .filter((b) => b.status === "completed")
+      .filter((b) => b.status !== "cancelled" && countsAsRevenue(b))
       .filter((b) => {
         if (!query.trim()) return true;
         const name = (b.profiles?.full_name || "").toLowerCase();
@@ -24,6 +27,8 @@ export function InvoicesTab({ bookings, onRefresh }) {
 
   const outstanding = completed.filter((b) => !b.paid);
   const outstandingTotal = outstanding.reduce((sum, b) => sum + (b.price_cents || 0), 0) / 100;
+  const paidInvoices = completed.filter((b) => b.paid);
+  const paidTotal = paidInvoices.reduce((sum, b) => sum + (b.price_cents || 0), 0) / 100;
 
   return (
     <div>
@@ -41,6 +46,13 @@ export function InvoicesTab({ bookings, onRefresh }) {
         <div className="flex items-center justify-between bg-[#3D1515] border border-[#5C2323] rounded-lg px-3.5 py-2.5 mb-4 text-[12px]">
           <span className="text-[#E08A8A]">Outstanding ({outstanding.length})</span>
           <span className="font-semibold text-[#E08A8A]">${outstandingTotal.toFixed(0)}</span>
+        </div>
+      )}
+
+      {managed && (
+        <div data-testid="invoices-paid-total" className="flex items-center justify-between bg-[#173322] border border-[#245238] rounded-lg px-3.5 py-2.5 mb-4 text-[12px] text-[#7FD49A]">
+          <span>Paid ({paidInvoices.length})</span>
+          <span className="font-semibold">${paidTotal.toFixed(0)}</span>
         </div>
       )}
 
@@ -112,7 +124,8 @@ function PaymentControl({ booking, onRefresh }) {
     return (
       <div className="flex items-center justify-between border-t border-[#232529] pt-2.5">
         <span className="flex items-center gap-1.5 text-[11px] text-[#5FCB7C]">
-          <Check size={11} /> Paid via {booking.payment_method || "unknown"}
+          <Check size={11} /> {booking.booking_controls && !booking.payment_method ? "Paid" : `Paid via ${booking.payment_method || "unknown"}`}
+          {booking.booking_controls && booking.paid_date ? ` · ${keyDate(booking.paid_date)}` : ""}
         </span>
         <button onClick={markUnpaid} disabled={saving} className="text-[10px] text-[#5C5F66] hover:text-[#E08A8A] disabled:opacity-50">
           Undo

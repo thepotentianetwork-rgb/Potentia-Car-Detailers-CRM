@@ -1,3 +1,4 @@
+import { bookingControlsEnabled } from "../../../lib/bookingControls.js";
 import { useTenant } from "../../../context/TenantContext.jsx";
 import { analytics } from "../../../lib/analytics.js";
 import { StatsTab } from "../StatsTab.jsx";
@@ -23,6 +24,8 @@ function Figure({ label, value, sub, testid }) {
 // Marketing / growth numbers, all from the shop's real bookings.
 export function AnalyticsView({ bookings, now = new Date() }) {
   const { config } = useTenant();
+  const { tenant } = useTenant();
+  const managed = bookingControlsEnabled(tenant);
   const a = analytics(bookings, now, config.timezone);
 
   if (a.total === 0) {
@@ -37,9 +40,9 @@ export function AnalyticsView({ bookings, now = new Date() }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Figure label="Follow-through" testid="follow-through" value={pct(a.followThroughRate)}
-          sub={a.followThroughRate == null ? "No jobs due yet" : `${a.completed} completed of ${a.completed + a.cancelled + a.notMarked} due`} />
+          sub={a.followThroughRate == null ? "No jobs due yet" : `${a.completed} completed of ${a.followThroughDue} due`} />
         <Figure label="Avg price per job" testid="avg-price" value={a.avgPriceCents == null ? "—" : money(a.avgPriceCents)} sub={`${a.completed} completed job${a.completed === 1 ? "" : "s"}`} />
-        <Figure label="Revenue (all time)" value={money(a.revenueCents)} sub="Completed jobs" />
+        <Figure label="Revenue (all time)" value={money(a.revenueCents)} sub={managed ? "Completed or paid jobs" : "Completed jobs"} />
         <Figure label="Requests received" value={a.total} sub={`${a.pending} waiting for a reply`} />
       </div>
 

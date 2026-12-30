@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   fetchAvailability: vi.fn(),
   requestBooking: vi.fn(),
 }));
+vi.mock("../api/bookingControls.js", () => ({ fetchPublicBlockedDays: async () => [] }));
 vi.mock("../api/services.js", () => ({ fetchServices: mocks.fetchServices }));
 vi.mock("../api/bookings.js", () => ({
   fetchAvailability: mocks.fetchAvailability,

@@ -6,6 +6,8 @@ import { useTenant } from "../context/TenantContext.jsx";
 import { fetchServices } from "../api/services.js";
 import { fetchAvailability, requestBooking } from "../api/bookings.js";
 import { JumpToDate } from "../components/JumpToDate.jsx";
+import { fetchPublicBlockedDays } from "../api/bookingControls.js";
+import { bookingControlsEnabled, isDayBlocked } from "../lib/bookingControls.js";
 import { getAvailableStarts, getBookingDays, dayIndexOnOrAfter, iso, minutesToDisplay, minutesToPgTime, earliestStartFor } from "../lib/time.js";
 import { normalizePhone, formatPhone, isValidZip, isValidEmail } from "../lib/contact.js";
 import { useBranding, priceLabel } from "../tenants/branding.js";
@@ -65,6 +67,8 @@ export function BookingFlow({ guest = false, customer = null, onConfirm }) {
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const controls = bookingControlsEnabled(tenant);
+  const [blocked, setBlocked] = useState({ status: "loading", rows: [] });
 
   const selectedDay = days[dayIndex];
   const dateKey = iso(selectedDay);
@@ -96,10 +100,36 @@ export function BookingFlow({ guest = false, customer = null, onConfirm }) {
       .finally(() => setLoadingSlots(false));
   }, [dateKey, tenant.id, slotsVersion]);
 
+  useEffect(() => {
+    if (!controls) return;
+    let live = true;
+    let request = 0;
+    const load = () => {
+      const current = ++request;
+      return fetchPublicBlockedDays(tenant.id)
+        .then((rows) => { if (live && current === request) setBlocked({ status: "ready", rows }); })
+        .catch(() => { if (live && current === request) setBlocked({ status: "error", rows: [] }); });
+    };
+    load();
+    const onVisible = () => { if (document.visibilityState === "visible") load(); };
+    window.addEventListener("focus", load);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      live = false;
+      window.removeEventListener("focus", load);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [controls, tenant.id, dateKey, slotsVersion]);
+
+  const dayBlocked = controls && blocked.status === "ready" && isDayBlocked(blocked.rows, dateKey);
+  const blocksUnknown = controls && blocked.status !== "ready";
+  const es = lang === "es";
+  const unavailableText = "This day is unavailable. Please pick another day.";
+
   const availableStarts = useMemo(() => {
-    if (!picked) return [];
+    if (!picked || dayBlocked || blocksUnknown) return [];
     return getAvailableStarts(dayBookings, totals.durationMin, type, config.businessHours, config.bookingGranularityMin, config.mobileTravelBufferMin, minStart);
-  }, [dayBookings, picked, totals.durationMin, type, config, minStart]);
+  }, [dayBookings, picked, totals.durationMin, type, config, minStart, dayBlocked, blocksUnknown]);
 
   const validate = () => {
     if (!picked) return "Pick at least one service.";
@@ -117,6 +147,7 @@ export function BookingFlow({ guest = false, customer = null, onConfirm }) {
   const submitBooking = async (startMinutes) => {
     const problem = validate();
     if (problem) { setError(problem); return; }
+    if (dayBlocked || blocksUnknown) { setError(dayBlocked ? unavailableText : "Couldn't check availability. Please try again."); return; }
     const confirmation = {
       dateLabel: formatDay(selectedDay, lang),
       time: formatTime(startMinutes, lang),
@@ -289,15 +320,64 @@ export function BookingFlow({ guest = false, customer = null, onConfirm }) {
       <label className="text-[11px] uppercase tracking-wide text-[var(--brand-muted)] mb-1.5 block">{t("book.date")}</label>
       <div className="flex items-center gap-2 mb-5">
         <button aria-label={t("book.prevDay")} onClick={() => setDayIndex((i) => Math.max(0, i - 1))} disabled={dayIndex === 0} className="p-1.5 border border-[var(--brand-border)] rounded-md text-[var(--brand-muted)] disabled:opacity-30"><ChevronLeft size={14} /></button>
-        <div className="flex-1 text-center bg-[var(--brand-surface)] border border-[var(--brand-border)] rounded-lg py-2.5 text-sm font-medium">{formatDay(selectedDay, lang)}</div>
+        <div data-testid="selected-booking-day" data-unavailable={dayBlocked ? "true" : undefined}
+          className={`flex-1 text-center border rounded-lg py-2.5 text-sm font-medium ${dayBlocked ? "bg-[#3f3f46]/40 border-[#71717a] text-[#a1a1aa]" : "bg-[var(--brand-surface)] border-[var(--brand-border)]"}`}>
+          {formatDay(selectedDay, lang)}
+          {dayBlocked && <span className="block text-[12px] font-normal">{es ? "No disponible" : "Unavailable"}</span>}
+        </div>
         <button aria-label={t("book.nextDay")} onClick={() => setDayIndex((i) => Math.min(days.length - 1, i + 1))} disabled={dayIndex === days.length - 1} className="p-1.5 border border-[var(--brand-border)] rounded-md text-[var(--brand-muted)] disabled:opacity-30"><ChevronRight size={14} /></button>
       </div>
+      {controls && blocked.status === "ready" && (
+        <div className="grid grid-cols-6 gap-1.5 -mt-3 mb-5" aria-label={es ? "Fechas cercanas" : "Nearby dates"} data-testid="booking-day-strip">
+          {days.slice(Math.floor(dayIndex / 6) * 6, Math.floor(dayIndex / 6) * 6 + 6).map((d, offset) => {
+            const i = Math.floor(dayIndex / 6) * 6 + offset;
+            const off = isDayBlocked(blocked.rows, iso(d));
+            const selected = i === dayIndex;
+            return (
+              <button key={iso(d)} type="button" disabled={off || submitting}
+                aria-pressed={selected}
+                aria-label={`${es ? "Elegir" : "Choose"} ${formatDay(d, lang)}${off ? (es ? ", no disponible" : ", unavailable") : ""}`}
+                onClick={() => { setError(""); setDayIndex(i); }}
+                className={`min-w-0 min-h-12 rounded-lg border px-0.5 py-1.5 text-center leading-tight ${
+                  off ? "bg-[#71717a]/25 border-[var(--brand-border)] text-[#a1a1aa] opacity-60 cursor-not-allowed"
+                    : selected ? "bg-[var(--brand-surface)] border-[var(--brand-text)] text-[var(--brand-text)] font-semibold"
+                    : "bg-[var(--brand-surface)] border-[var(--brand-border)] text-[var(--brand-muted)] hover:border-[var(--brand-border-hover)]"}`}>
+                <span className="block text-[11px] truncate">{d.toLocaleDateString(es ? "es-US" : "en-US", { weekday: "short" })}</span>
+                <span className={`block text-sm ${off ? "line-through" : ""}`}>{d.getDate()}</span>
+                {off && <span className="block text-[9px] tracking-tight truncate" aria-hidden="true">{es ? "Cerrado" : "Off"}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <JumpToDate days={days} index={dayIndex} onPick={setDayIndex} label={t("book.jumpToDate")}
         className="-mt-3 mb-5 w-full bg-[var(--brand-input)] border border-[var(--brand-border)] rounded-lg px-3 py-2 text-[13px] text-[var(--brand-text)] outline-none [color-scheme:dark]" />
 
       <label className="text-[11px] uppercase tracking-wide text-[var(--brand-muted)] mb-1.5 block">{t("book.startTimes")}</label>
       {error && <ErrorBox message={tm(error)} />}
-      {loadingSlots ? (
+      {controls && blocked.status === "error" ? (
+        <div role="alert" className="text-center py-6 px-3 text-[13px] border border-dashed border-[var(--brand-border)] rounded-lg mb-2">
+          <p className="mb-3">{es ? "No pudimos verificar la disponibilidad. Inténtalo de nuevo." : "Couldn't check availability. Please try again."}</p>
+          <button type="button" onClick={() => { setBlocked({ status: "loading", rows: [] }); setSlotsVersion((v) => v + 1); }}
+            className="border border-[var(--brand-border)] rounded-lg px-4 py-2">
+            {es ? "Reintentar" : "Try again"}
+          </button>
+        </div>
+      ) : dayBlocked ? (
+        <div data-testid="blocked-booking-day" role="status"
+          className="text-center py-8 px-3 text-[13px] bg-[#71717a]/25 text-[#a1a1aa] border border-dashed border-[#71717a] rounded-lg mb-2">
+          {es ? "Este día no está disponible. Elige otro día." : unavailableText}
+          {(() => {
+            const next = days.findIndex((d, i) => i > dayIndex && !isDayBlocked(blocked.rows, iso(d)));
+            return next < 0 ? null : (
+              <button type="button" onClick={() => { setError(""); setDayIndex(next); }}
+                className="block mx-auto mt-3 border border-[var(--brand-border)] bg-[var(--brand-surface)] text-[var(--brand-text)] rounded-lg px-4 py-2">
+                {es ? "Siguiente día disponible" : "Next available day"}
+              </button>
+            );
+          })()}
+        </div>
+      ) : loadingSlots || blocksUnknown ? (
         <LoadingBox />
       ) : availableStarts.length === 0 ? (
         <div className="text-center py-8 text-[13px] text-[var(--brand-subtle)] border border-dashed border-[var(--brand-border)] rounded-lg mb-2">{!picked

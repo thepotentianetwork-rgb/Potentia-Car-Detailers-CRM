@@ -14,7 +14,9 @@ import { RescheduleForm } from "../RescheduleForm.jsx";
 import { ManualBookingForm } from "../ManualBookingForm.jsx";
 import { VehicleNotes } from "../CustomersTab.jsx";
 import { SOURCE_LABELS } from "../../../lib/analytics.js";
-import { StatusPill, Panel, Empty, money, timeAgo } from "./ui.jsx";
+import { StatusPill, STATUS_PILL, STATUS_PILL_LIGHT, Panel, Empty, money, timeAgo } from "./ui.jsx";
+import { bookingControlsEnabled, displayStatus } from "../../../lib/bookingControls.js";
+import { CustomerBookings } from "./CustomerBookingControls.jsx";
 
 const day = (key) => dayLabel(new Date(key + "T12:00:00"));
 
@@ -35,7 +37,8 @@ export function matchesQuery(c, q) {
 }
 
 export function CustomersView({ bookings, tenantId, query, onQuery, onRefresh }) {
-  const { config } = useTenant();
+  const { config, tenant } = useTenant();
+  const managed = bookingControlsEnabled(tenant);
   const [vehicles, setVehicles] = useState(null);
   const [error, setError] = useState("");
   const [openId, setOpenId] = useState(null);
@@ -84,7 +87,7 @@ export function CustomersView({ bookings, tenantId, query, onQuery, onRefresh })
                   <td className="px-4 py-3 font-semibold"><button className="text-left hover:underline" onClick={() => setOpenId(c.profileId)}>{c.name}</button></td>
                   <td className="px-4 py-3 text-[#3B3D42]">{c.vehicle || "—"}</td>
                   <td className="px-4 py-3 text-[#3B3D42] max-w-[260px] truncate">{bookingTitle(c.latest)}</td>
-                  <td className="px-4 py-3"><StatusPill light status={c.latest.status} /></td>
+                  <td className="px-4 py-3"><ListStatus booking={c.latest} managed={managed} /></td>
                   <td className="px-4 py-3 text-right font-medium">{money(c.spendCents)}</td>
                   <td className="px-4 py-3 text-right text-[#6E7176]">{c.lastActivity ? timeAgo(c.lastActivity) : "—"}</td>
                 </tr>
@@ -99,7 +102,7 @@ export function CustomersView({ bookings, tenantId, query, onQuery, onRefresh })
                     <div className="text-[14px] font-semibold">{c.name}</div>
                     <div className="text-[12px] text-[#55585E] truncate">{c.vehicle || bookingTitle(c.latest)}</div>
                   </div>
-                  <StatusPill light status={c.latest.status} />
+                  <ListStatus booking={c.latest} managed={managed} />
                 </button>
               </li>
             ))}
@@ -110,7 +113,24 @@ export function CustomersView({ bookings, tenantId, query, onQuery, onRefresh })
   );
 }
 
+function UpcomingStatus({ booking }) {
+  const status = displayStatus(booking);
+  if (status === "pending" || status === "approved") {
+    return <span data-booking-status={status} className={`inline-block whitespace-nowrap text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${STATUS_PILL[status].cls}`}>{status === "pending" ? "Pending" : "Approved"}</span>;
+  }
+  return <StatusPill status={status} />;
+}
+
+function ListStatus({ booking, managed }) {
+  if (!managed) return <StatusPill light status={booking.status} />;
+  const status = displayStatus(booking);
+  if (status !== "pending" && status !== "approved") return <StatusPill light status={status} />;
+  return <span data-status={status} className={`inline-block whitespace-nowrap text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${STATUS_PILL_LIGHT[status]}`}>{status === "pending" ? "Pending" : "Approved"}</span>;
+}
+
 function CustomerDetails({ customer: c, vehicles, allBookings, onBack, onRefresh }) {
+  const { tenant } = useTenant();
+  const managed = bookingControlsEnabled(tenant);
   const [tab, setTab] = useState("overview");
   const [rescheduling, setRescheduling] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -121,7 +141,7 @@ function CustomerDetails({ customer: c, vehicles, allBookings, onBack, onRefresh
     <Panel title="Upcoming Appointment">
       {!c.upcoming ? <Empty>No upcoming appointment.</Empty> : (
         <>
-          <div className="flex items-center justify-between gap-3">
+          <div className={`flex items-center justify-between gap-3 ${managed ? "flex-wrap" : ""}`}>
             <div className="flex items-center gap-3">
               <CalendarClock size={18} className="text-[#C3C7CD]" />
               <div>
@@ -131,7 +151,7 @@ function CustomerDetails({ customer: c, vehicles, allBookings, onBack, onRefresh
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <StatusPill status={c.upcoming.status} />
+              {managed ? <UpcomingStatus booking={c.upcoming} /> : <StatusPill status={c.upcoming.status} />}
               <button onClick={() => setRescheduling((r) => !r)} className="text-[12px] font-semibold border border-[#3A3B40] hover:border-[#6E7176] px-3 py-1.5 rounded-lg">Reschedule</button>
             </div>
           </div>
@@ -169,7 +189,9 @@ function CustomerDetails({ customer: c, vehicles, allBookings, onBack, onRefresh
     </Panel>
   );
 
-  const appointments = (
+  const managedBookings = managed ? <CustomerBookings customer={c} onRefresh={onRefresh} onInvoice={setInvoice} /> : null;
+
+  const appointments = managed ? managedBookings : (
     <Panel title="All Appointments">
       <ul className="divide-y divide-[#232327]">
         {[...c.bookings].reverse().map((b) => (
@@ -209,7 +231,7 @@ function CustomerDetails({ customer: c, vehicles, allBookings, onBack, onRefresh
       </div>
 
       <div role="tablist" className="flex gap-1 border-b border-[#26262A]">
-        {[["overview", "Overview"], ["appointments", "Appointments"], ["notes", "Notes"]].map(([k, l]) => (
+        {[["overview", "Overview"], ["appointments", managed ? "Bookings" : "Appointments"], ["notes", "Notes"]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={`px-4 py-2 text-[13px] -mb-px border-b-2 ${tab === k ? "border-[#C3C7CD] text-white" : "border-transparent text-[#8E9196] hover:text-[#C3C7CD]"}`}>{l}</button>
         ))}
@@ -217,7 +239,7 @@ function CustomerDetails({ customer: c, vehicles, allBookings, onBack, onRefresh
 
       {tab === "overview" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 space-y-4">{notes}{upcoming}</div>
+          <div className="lg:col-span-2 space-y-4">{managed ? <>{managedBookings}{upcoming}{notes}</> : <>{notes}{upcoming}</>}</div>
           <div className="space-y-4">
             {history}
             <Panel title="Quick Actions">
@@ -238,7 +260,7 @@ function CustomerDetails({ customer: c, vehicles, allBookings, onBack, onRefresh
       {tab === "notes" && notes}
 
       {adding && <ManualBookingForm onClose={() => setAdding(false)} onCreated={() => { setAdding(false); onRefresh(); }} />}
-      {invoice && <InvoiceModal booking={invoice} onClose={() => setInvoice(null)} />}
+      {invoice && <InvoiceModal booking={allBookings.find((b) => b.id === invoice.id) || invoice} onClose={() => setInvoice(null)} />}
     </div>
   );
 }

@@ -33,7 +33,7 @@ export function Overview({ bookings, ownerName, onGo, now = new Date() }) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" data-testid="stat-cards">
         <Stat icon={<Users size={18} />} label="New leads" value={stats.newLeadsWeek} sub="This week" />
         <Stat icon={<CalendarDays size={18} />} label="Appointments" value={stats.appointmentsToday} sub="Today" />
-        <Stat icon={<DollarSign size={18} />} label="Revenue" value={money(stats.revenueWeekCents)} sub="This week · completed" />
+        <Stat icon={<DollarSign size={18} />} label="Revenue" value={money(stats.revenueWeekCents)} sub={tenant.slug === "juans-auto-detailing" ? "This week · completed or paid" : "This week · completed"} />
         <Stat icon={<CheckCircle2 size={18} />} label="Completed jobs" value={stats.completedWeek} sub="This week" />
       </div>
 

@@ -10,8 +10,10 @@ import { ServicePicker } from "../../components/ServicePicker.jsx";
 import { RescheduleForm, isLive } from "./RescheduleForm.jsx";
 import { InvoiceModal } from "../../components/InvoiceModal.jsx";
 import { ManualBookingForm } from "./ManualBookingForm.jsx";
+import { fetchBlockedDays } from "../../api/bookingControls.js";
+import { isDayBlocked } from "../../lib/bookingControls.js";
 
-export function ScheduleTab({ bookings, busyId, onAct, onRefresh }) {
+export function ScheduleTab({ bookings, busyId, onAct, onRefresh, onDaysOff }) {
   const { tenant, config } = useTenant();
   // Next 6 days by default; "Show more days" extends through the booking window
   // so jobs booked months ahead can still be found, edited and rescheduled.
@@ -31,6 +33,20 @@ export function ScheduleTab({ bookings, busyId, onAct, onRefresh }) {
     fetchAllServices(tenant.id).then(setServices).catch(() => {});
   }, [tenant.id]);
 
+  const [blocks, setBlocks] = useState([]);
+  const showBlocks = !!onDaysOff;
+  useEffect(() => {
+    if (!showBlocks) return;
+    let live = true;
+    fetchBlockedDays(tenant.id).then((rows) => { if (live) setBlocks(rows); }).catch(() => {});
+    return () => { live = false; };
+  }, [tenant.id, showBlocks]);
+  const blockedNote = (key) => {
+    if (!showBlocks || !isDayBlocked(blocks, key)) return null;
+    const notes = blocks.filter((b) => isDayBlocked([b], key)).map((b) => b.note).filter(Boolean);
+    return <span className="ml-2 text-[11px] font-medium text-[#E59595]">Blocked{notes.length ? ` · ${notes.join(", ")}` : ""}</span>;
+  };
+
   return (
     <div className="space-y-4">
       <button
@@ -40,12 +56,19 @@ export function ScheduleTab({ bookings, busyId, onAct, onRefresh }) {
         <Plus size={14} /> Add Booking
       </button>
 
+      {onDaysOff && (
+        <button type="button" onClick={onDaysOff}
+          className="w-full flex items-center justify-center gap-1.5 text-sm font-semibold text-[#C9CDD3] border border-[#3A3B40] hover:border-[#6E7176] py-2.5 rounded-lg transition-colors">
+          Block or unblock days off
+        </button>
+      )}
+
       {days.map((d) => {
         const key = iso(d);
         const dayBookings = bookings.filter((b) => b.booking_date === key && b.status !== "declined" && b.status !== "cancelled");
         return (
           <div key={key} className="bg-[#111214] border border-[#232529] rounded-lg p-3.5">
-            <div className="text-sm font-semibold mb-2.5">{dayLabel(d)}</div>
+            <div className="text-sm font-semibold mb-2.5">{dayLabel(d)}{blockedNote(key)}</div>
             <div className="relative h-6 bg-[#0D0E10] rounded overflow-hidden mb-2">
               {dayBookings.map((b) => {
                 const start = pgTimeToMinutes(b.start_time);
